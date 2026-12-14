@@ -14,6 +14,22 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Amigos Paraíso">
 <meta name="theme-color" content="#111111">
+<!-- D-242: link previews -->
+<meta name="description" content="1940년대 남미 항구 도시를 둘이서 누비는 탑다운 액션. 브라우저에서 바로 플레이 (PC · 모바일). A top-down city action game — play in your browser.">
+<link rel="canonical" href="https://bravopotatojr-star.github.io/amigos-paraiso/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gamjas">
+<meta property="og:title" content="Amigos Paraíso">
+<meta property="og:description" content="1940년대 남미 항구 도시를 둘이서 누비는 탑다운 액션 — 브라우저에서 바로 플레이. Top-down city action, play in your browser.">
+<meta property="og:url" content="https://bravopotatojr-star.github.io/amigos-paraiso/">
+<meta property="og:image" content="https://bravopotatojr-star.github.io/amigos-paraiso/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Amigos Paraíso — top-down city action">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Amigos Paraíso">
+<meta name="twitter:description" content="1940년대 남미 항구 도시를 둘이서 누비는 탑다운 액션 — 브라우저에서 바로 플레이.">
+<meta name="twitter:image" content="https://bravopotatojr-star.github.io/amigos-paraiso/og.png">
 <style>
   html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
   canvas{display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -24,10 +40,10 @@
 <body>
 <canvas id="c"></canvas>
 <div id="sa"></div>
-<script>/* D-238 ①: Android — fullscreen + landscape on the very first tap (the Tap to Start tap). Registered before the intro's input blocker. Not inside an iframe or an installed app. */
+<script>/* D-238 ① (D-242 fix: pointerup, because a touch pointerdown is not a user activation and fullscreen was refused): Android — fullscreen + landscape on the very first tap (the Tap to Start tap). Registered before the intro's input blocker. Not inside an iframe or an installed app. */
 (function(){ try{ if(!/Android/i.test(navigator.userAgent||'')||window.top!==window) return; var sa=function(){ try{ return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches; }catch(e){ return false; } };
-  var once=function(){ removeEventListener('pointerdown',once,true); if(sa()) return; try{ var d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; if(!rq||document.fullscreenElement) return; var q=rq.call(d,{navigationUI:'hide'}); var lock=function(){ try{ var o=screen.orientation; if(o&&o.lock){ var r=o.lock('landscape'); if(r&&r.catch) r.catch(function(){}); } }catch(e){} }; if(q&&q.then) q.then(lock).catch(function(){}); else lock(); }catch(e){} };
-  addEventListener('pointerdown',once,true); }catch(e){} })();</script>
+  var once=function(){ removeEventListener('pointerup',once,true); if(sa()) return; try{ var d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; if(!rq||document.fullscreenElement) return; var q=rq.call(d,{navigationUI:'hide'}); var lock=function(){ try{ var o=screen.orientation; if(o&&o.lock){ var r=o.lock('landscape'); if(r&&r.catch) r.catch(function(){}); } }catch(e){} }; if(q&&q.then) q.then(lock).catch(function(){}); else lock(); }catch(e){} };
+  addEventListener('pointerup',once,true); }catch(e){} })();</script>
 <script src="intro/gamjas-intro.js"></script><!-- D-228 Gamjas studio intro (input blocker registers first) -->
 <script>GamjasIntro.gate({base:'intro/'});</script>
 <script>

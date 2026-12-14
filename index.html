@@ -12225,7 +12225,8 @@ let paused=false, pauseBtns=[], pausePrev={}, pauseSel=0, pauseItems=[];
 function canPause(){ return state!=='title' && state!=='lobby'; }
 function setPause(on){ if(on && !canPause()) return; paused=on; if(on) pauseSel=0; for(const k in keys) keys[k]=false; mouseDown=false;
   try{ if(AC){ if(on) AC.suspend(); else AC.resume(); } }catch(e){}
-  try{ if(window.speechSynthesis){ if(on) speechSynthesis.pause(); else { speechSynthesis.resume(); SPQ.last=performance.now(); } } }catch(e){} }
+  try{ if(window.speechSynthesis){ if(on) speechSynthesis.pause(); else { speechSynthesis.resume(); SPQ.last=performance.now(); } } }catch(e){}
+  try{ if(window.parent!==window) window.parent.postMessage({gamjas:on?'pause':'resume'},'*'); }catch(e){} }   /* D-233 ④: 사이트 플레이어 위 바 신호 */
 addEventListener('keydown',e=>{ if(e.repeat) return;
   if(PADLOST){ e.preventDefault(); padLostKey(); return; }   /* 🎮 FIX7 (9) */
   if((e.code==='Escape'||e.code==='KeyP') && canPause()){ e.preventDefault(); setPause(!paused); return; }

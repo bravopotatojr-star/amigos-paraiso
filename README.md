@@ -8,7 +8,7 @@ A 1940s South-American top-down 2D action game. Walk, drive, brawl, with 2-playe
 - ▶ **플레이 / Play:** https://bravopotatojr-star.github.io/amigos-paraiso/
 - 언어 / Languages: 한국어 · English · Español · Português
 - 설치 없음, 그림과 소리는 코드로 생성 · No install; art and sound are generated in code
-- 키보드·마우스 또는 컨트롤러 (휴대폰 미지원) · Keyboard & mouse or controller (no mobile)
+- 키보드·마우스, 컨트롤러, 휴대폰 터치 · Keyboard & mouse, controller, or mobile touch
 - 조작법: [HOW_TO_PLAY_ko.txt](HOW_TO_PLAY_ko.txt)
 
 All characters and settings are original. © Genius 숯

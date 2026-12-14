@@ -20,8 +20,10 @@
   #sa{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   html.touch,html.touch body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
+<script src="intro/gamjas-intro.js"></script><!-- D-228 Gamjas studio intro (input blocker registers first) -->
 </head>
 <body>
+<script>GamjasIntro.gate({base:'intro/'});</script>
 <canvas id="c"></canvas>
 <div id="sa"></div>
 <script>

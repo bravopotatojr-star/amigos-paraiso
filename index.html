@@ -20,12 +20,40 @@
   #sa{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   html.touch,html.touch body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
-<script src="intro/gamjas-intro.js"></script><!-- D-228 Gamjas studio intro (input blocker registers first) -->
 </head>
 <body>
-<script>GamjasIntro.gate({base:'intro/'});</script>
 <canvas id="c"></canvas>
 <div id="sa"></div>
+<script>/* D-238 ①: Android — fullscreen + landscape on the very first tap (the Tap to Start tap). Registered before the intro's input blocker. Not inside an iframe or an installed app. */
+(function(){ try{ if(!/Android/i.test(navigator.userAgent||'')||window.top!==window) return; var sa=function(){ try{ return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches; }catch(e){ return false; } };
+  var once=function(){ removeEventListener('pointerdown',once,true); if(sa()) return; try{ var d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; if(!rq||document.fullscreenElement) return; var q=rq.call(d,{navigationUI:'hide'}); var lock=function(){ try{ var o=screen.orientation; if(o&&o.lock){ var r=o.lock('landscape'); if(r&&r.catch) r.catch(function(){}); } }catch(e){} }; if(q&&q.then) q.then(lock).catch(function(){}); else lock(); }catch(e){} };
+  addEventListener('pointerdown',once,true); }catch(e){} })();</script>
+<script src="intro/gamjas-intro.js"></script><!-- D-228 Gamjas studio intro (input blocker registers first) -->
+<script>GamjasIntro.gate({base:'intro/'});</script>
+<script>
+/* 🌐 b28: 메신저 앱(카카오톡·인스타·페북·라인·네이버 등) 안의 브라우저로 열리면 소리·전체 화면·저장이 막히거나 예전 판이 남음 → 휴대폰 기본 브라우저로 넘김 */
+(function(){ try{
+  const ua=navigator.userAgent||'', url=location.href; if(/^file:/.test(url)) return;
+  const L=(navigator.language||'ko').slice(0,2), M={ko:['메신저 앱 안에서는 소리·저장이 잘 안 돼요','Safari나 Chrome으로 열어 주세요 (⋯ 또는 공유 → 다른 브라우저로 열기)','주소 복사','그냥 여기서 하기','복사됨!'],en:['Sound and saving may not work inside messenger apps','Please open in Safari or Chrome (⋯ or Share → Open in browser)','Copy link','Play here anyway','Copied!'],es:['Dentro de apps de mensajería el sonido y el guardado pueden fallar','Ábrelo en Safari o Chrome (⋯ o Compartir → Abrir en navegador)','Copiar enlace','Jugar aquí igual','¡Copiado!'],pt:['Dentro de apps de mensagens o som e o salvamento podem falhar','Abra no Safari ou Chrome (⋯ ou Compartilhar → Abrir no navegador)','Copiar link','Jogar aqui mesmo','Copiado!']}[L]||null;
+  const T=M||['메신저 앱 안에서는 소리·저장이 잘 안 돼요','Safari나 Chrome으로 열어 주세요','주소 복사','그냥 여기서 하기','복사됨!'];
+  const kakao=/KAKAOTALK/i.test(ua), line=/\bLine\//i.test(ua), android=/Android/i.test(ua), ios=/iPhone|iPad|iPod/i.test(ua);
+  const inapp=kakao||line||/FBAN|FBAV|FB_IAB|Instagram|NAVER\(inapp|everytimeApp|DaumApps|BAND\/|Snapchat|Twitter|; wv\)/i.test(ua);
+  if(!inapp) return;
+  if(sessionStorage.getItem('ap_inapp_tried')){ /* 이미 한 번 넘기려 했는데 그대로면 안내만 */ }
+  else { sessionStorage.setItem('ap_inapp_tried','1');
+    if(line){ location.href=url+(url.indexOf('?')<0?'?':'&')+'openExternalBrowser=1'; return; }
+    const go=kakao?'kakaotalk://web/openExternal?url='+encodeURIComponent(url):android?'intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end':null;
+    if(go) addEventListener('load',()=>setTimeout(()=>{ try{ location.href=go; }catch(e){} },300)); }   /* 게임을 다 불러온 뒤에 넘김 → 넘기기가 안 되면 여기서 그대로 할 수 있음 */
+  const show=()=>{ if(document.getElementById('ap_inapp')) return; const d=document.createElement('div'); d.id='ap_inapp';
+    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:rgba(20,10,0,.94);color:#fff;font:600 15px/1.4 sans-serif;padding:12px 14px;text-align:center;border-bottom:3px solid #ffcc33';
+    d.innerHTML='<div>🔇 '+T[0]+'</div><div style="font-weight:400;font-size:13px;margin:4px 0 8px;color:#ffe9a8">'+T[1]+'</div>';
+    const b=(txt,fn)=>{ const e=document.createElement('button'); e.textContent=txt; e.style.cssText='margin:0 6px;padding:8px 14px;border-radius:8px;border:0;font:700 14px sans-serif;background:#ffcc33;color:#000'; e.onclick=fn; d.appendChild(e); return e; };
+    const c=b('📋 '+T[2],()=>{ const done=()=>{ c.textContent='✅ '+T[4]; }; try{ navigator.clipboard.writeText(url).then(done,()=>{ prompt('',url); }); }catch(e){ try{ prompt('',url); }catch(_){} } });
+    b(T[3],()=>d.remove()).style.background='#555';
+    (document.body||document.documentElement).appendChild(d); };
+  if(document.body) show(); else addEventListener('DOMContentLoaded',show);
+}catch(e){} })();
+</script>
 <script>
 if(typeof CanvasRenderingContext2D!=='undefined'){ const P=CanvasRenderingContext2D.prototype, A=P.arc, E=P.ellipse; P.arc=function(x,y,r,a0,a1,cc){ return A.call(this,x,y,r>0?r:0,a0,a1,cc); }; if(E) P.ellipse=function(x,y,rx,ry,rot,a0,a1,cc){ return E.call(this,x,y,rx>0?rx:0,ry>0?ry:0,rot,a0,a1,cc); }; }   // 🛡️ 반지름이 음수가 되어도 그림이 깨지지 않게
 
@@ -3103,8 +3131,32 @@ function initAudio(){
   engSubG=AC.createGain(); engSubG.gain.value=0; engSub.connect(engSubG); engSubG.connect(master); engSub.start();
 }
 addEventListener('keydown',initAudio); addEventListener('mousedown',initAudio);
+/* 🔊 b26: 모바일 소리 깨우기 — ① 손가락을 뗄 때마다(touchend/pointerup/click) 멈춘 소리를 다시 켬: 아이폰은 진짜 손 터치 안에서만 소리를 켜 주고, 전화·알림·다른 앱 뒤에는 'interrupted'로 멈춰 있음
+   ② 아이폰 무음 스위치가 켜져 있어도 게임 소리가 나게(audioSession 'playback', 옛 iOS는 소리 없는 오디오를 함께 틀어 두는 방법) ③ 아이폰 음성은 첫 말을 손 터치 안에서 해야 열림 → 소리 없는 한 마디로 미리 엶 */
+const IOS_ANY=(()=>{ try{ const u=navigator.userAgent||''; return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1); }catch(e){ return false; } })();
+let silentEl=null;
+function silentLoop(){ if(silentEl||!IOS_ANY) return; try{ if(navigator.audioSession){ navigator.audioSession.type='playback'; } }catch(e){}   /* b27: audioSession이 있어도 소리 없는 오디오를 함께 틀어 둠 (일부 iOS에서 audioSession만으론 무음 스위치를 못 넘음) */
+  try{ const n=4410, b=new ArrayBuffer(44+n*2), v=new DataView(b), w=(o,str)=>{ for(let i=0;i<str.length;i++) v.setUint8(o+i,str.charCodeAt(i)); };
+    w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,44100,true); v.setUint32(28,88200,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+    silentEl=document.createElement('audio'); silentEl.setAttribute('playsinline',''); silentEl.setAttribute('x-webkit-airplay','deny'); silentEl.loop=true; silentEl.preload='auto'; silentEl.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+    const q=silentEl.play(); if(q&&q.catch) q.catch(()=>{ silentEl=null; }); }catch(e){ silentEl=null; } }
+let spUnlocked=false;
+function spUnlock(){ if(spUnlocked||muted||!voiceOn) return; try{ const S=window.speechSynthesis; if(!S||typeof SpeechSynthesisUtterance==='undefined') return; if(S.speaking||S.pending){ spUnlocked=true; return; } const u=new SpeechSynthesisUtterance(' '); u.volume=0; u.rate=2; S.speak(u); spUnlocked=true; }catch(e){} }
+/* 🔊 b27: 효과음만 안 나는 경우 — 휴대폰(특히 아이폰)에서 전화·알림·백그라운드 뒤 오디오가 'running'이라면서 시계가 멈춰 소리를 안 내거나, 다시 켜기(resume)가 끝내 안 되는 경우가 있음
+   → 1초마다 오디오 시계를 살펴서 멈췄으면 표시해 두고, 다음 터치 때 오디오를 통째로 새로 만듦 (음성은 다른 길이라 멀쩡했던 것) */
+const AUD_HP={ct:-1,stuck:0,off:0,rebuilt:0};
+try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}   /* 무음 스위치 대응은 오디오를 만들기 전에 정해 둬야 확실 */
+setInterval(()=>{ try{ if(!AC||(typeof paused!=='undefined'&&paused)||document.hidden){ AUD_HP.ct=-1; AUD_HP.stuck=0; AUD_HP.off=0; return; }
+  if(AC.state==='running'){ AUD_HP.off=0; const c=AC.currentTime; if(AUD_HP.ct>=0&&c-AUD_HP.ct<0.3) AUD_HP.stuck++; else AUD_HP.stuck=0; AUD_HP.ct=c; }
+  else { AUD_HP.off++; AUD_HP.ct=-1; try{ AC.resume(); }catch(e){} } }catch(e){} },1000);
+function audioRebuild(){ try{ const old=AC; try{ if(mus.timer){ clearInterval(mus.timer); mus.timer=null; } }catch(e){} try{ rainSrc=null; rainGain=null; }catch(e){}
+    AC=null; try{ old&&old.close&&old.close().catch(()=>{}); }catch(e){} initAudio(); try{ if(AC&&AC.resume) AC.resume(); }catch(e){} AUD_HP.ct=-1; AUD_HP.stuck=0; AUD_HP.off=0; AUD_HP.rebuilt++; }catch(e){ if(typeof reportErr==='function') reportErr(e,'audioRebuild'); } }
+function audioKick(){ try{ const P=typeof paused!=='undefined'&&paused; if(!AC) initAudio(); else if(!P&&(AUD_HP.stuck>=2||AUD_HP.off>=3)) audioRebuild(); else if((AC.state==='suspended'||AC.state==='interrupted')&&!P) AC.resume(); }catch(e){}
+  silentLoop(); if(silentEl&&silentEl.paused&&!(typeof paused!=='undefined'&&paused)){ try{ const q=silentEl.play(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} }
+  if(IOS_ANY||(typeof TOUCH!=='undefined'&&TOUCH.on)) spUnlock(); }
+['touchend','pointerup','click'].forEach(ev=>addEventListener(ev,audioKick,{capture:true,passive:true}));
 // 다른 탭으로 가면 소리를 멈춤 (화면이 멈춘 동안 사이렌·엔진 소리가 계속 나는 것 방지)
-document.addEventListener&&document.addEventListener('visibilitychange',()=>{ if(!AC) return; try{ if(document.hidden) AC.suspend(); else if(!paused) AC.resume(); }catch(e){} });   /* 81: 일시정지 중이면 돌아와도 소리는 일시정지를 풀 때 */
+document.addEventListener&&document.addEventListener('visibilitychange',()=>{ try{ if(document.hidden&&silentEl) silentEl.pause(); }catch(e){} if(!AC) return; try{ if(document.hidden) AC.suspend(); else if(!paused) AC.resume(); }catch(e){} });   /* 81: 일시정지 중이면 돌아와도 소리는 일시정지를 풀 때 */
 addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey) && e.code==='KeyS'){ e.preventDefault(); if(state==='play'){ saveGame(false); } }
   if(e.code==='F9' && state!=='title'){ e.preventDefault(); if(state==='play') saveGame(true); noSave=true; goMainMenu(); }   // 저장 후 시작 화면으로
@@ -12225,8 +12277,8 @@ let paused=false, pauseBtns=[], pausePrev={}, pauseSel=0, pauseItems=[];
 function canPause(){ return state!=='title' && state!=='lobby'; }
 function setPause(on){ if(on && !canPause()) return; paused=on; if(on) pauseSel=0; for(const k in keys) keys[k]=false; mouseDown=false;
   try{ if(AC){ if(on) AC.suspend(); else AC.resume(); } }catch(e){}
-  try{ if(window.speechSynthesis){ if(on) speechSynthesis.pause(); else { speechSynthesis.resume(); SPQ.last=performance.now(); } } }catch(e){}
-  try{ if(window.parent!==window) window.parent.postMessage({gamjas:on?'pause':'resume'},'*'); }catch(e){} }   /* D-233 ④: 사이트 플레이어 위 바 신호 */
+  try{ if(silentEl){ if(on) silentEl.pause(); } }catch(e){}   /* 🔊 b26 */
+  try{ if(window.speechSynthesis){ if(on&&(IOS_ANY||(typeof TOUCH!=='undefined'&&TOUCH.on))) spCancel(); else if(on) speechSynthesis.pause(); else {   /* 🔊 b26: 휴대폰 음성은 pause() 뒤 resume()이 자주 먹통 → 휴대폰은 일시정지 때 말을 끊음 */ speechSynthesis.resume(); SPQ.last=performance.now(); } } }catch(e){} try{ if(window.parent!==window) window.parent.postMessage({gamjas:on?'pause':'resume'},'*'); }catch(e){} }
 addEventListener('keydown',e=>{ if(e.repeat) return;
   if(PADLOST){ e.preventDefault(); padLostKey(); return; }   /* 🎮 FIX7 (9) */
   if((e.code==='Escape'||e.code==='KeyP') && canPause()){ e.preventDefault(); setPause(!paused); return; }
@@ -12511,7 +12563,7 @@ if(touchDetect()) touchEnable();   /* 📱 터치 기기 감지 (전체 화면·
 if(TOUCH.on) a2hsCheck();
 if(typeof addEventListener==='function') addEventListener('resize',()=>{ TOUCH.sa=null; });
 // ================== 📱 FIX19 (78~88 · 모바일 2차) ==================
-const GAME_VER='b25';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
+const GAME_VER='b28';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
 /* 78: 탭 영역 등록부 — 메뉴·안내를 그릴 때 화면 사각형을 넣고(프레임마다 개수만 0으로 · 객체 재사용) 탭하면 그 동작 */
 const TAPR=[]; let TAPN=0;
 function tapReg(x,y,w,h,fn){ if(!TOUCH.on) return; let r=TAPR[TAPN]; if(!r){ r={x:0,y:0,w:0,h:0,fn:null}; TAPR[TAPN]=r; } r.x=x; r.y=y; r.w=w; r.h=h; r.fn=fn; TAPN++; }
@@ -12909,6 +12961,52 @@ function drawSplit(){
 }
 { const H0=mkCtx(player,cam,gp); ACT=H0; HUMANS=[H0]; }
 requestAnimationFrame(frame);
+</script>
+<!-- D-238 ②③: install as an app (manifest + pass-through sw.js) and a 「📲 앱으로 설치」 item on the title screen -->
+<style>
+#d238i{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;display:none;padding:10px 14px;border-radius:10px;border:2px solid #ffd84a;background:rgba(12,16,34,.92);color:#ffd84a;font:700 15px/1 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;cursor:pointer;touch-action:manipulation}
+#d238i.hot{animation:d238p 1.2s ease-in-out infinite}
+@keyframes d238p{50%{box-shadow:0 0 0 6px rgba(255,216,74,.35)}}
+@media (prefers-reduced-motion:reduce){#d238i.hot{animation:none}}
+#d238g{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65)}
+#d238g>div{max-width:min(92vw,420px);word-break:keep-all;padding:18px 20px;border-radius:12px;border:3px solid #ffd84a;background:#0c1022;color:#fff;font:16px/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;text-align:center}
+#d238g b{color:#ffd84a;font-size:18px}#d238g button{margin-top:12px;padding:8px 18px;border-radius:8px;border:0;background:#ffd84a;color:#111;font:700 15px sans-serif}
+</style>
+<button id="d238i" type="button"></button>
+<div id="d238g" role="dialog" aria-modal="true"><div><b id="d238t"></b><p id="d238b"></p><button id="d238c" type="button">OK</button></div></div>
+<script>
+(function(){
+  var T={ko:['📲 앱으로 설치','홈 화면에 추가','Safari 아래쪽 <b>공유 ⬆️</b> 버튼 → <b>홈 화면에 추가</b>를 누르면 브라우저 막대 없이 앱처럼 실행돼요.','확인'],
+         en:['📲 Install app','Add to Home Screen','Tap Safari\'s <b>Share ⬆️</b> button → <b>Add to Home Screen</b> to play like an app, without the browser bars.','OK'],
+         es:['📲 Instalar app','Añadir a pantalla de inicio','Toca <b>Compartir ⬆️</b> en Safari → <b>Añadir a pantalla de inicio</b> para jugar como una app, sin barras del navegador.','OK'],
+         pt:['📲 Instalar app','Adicionar à Tela de Início','Toque em <b>Compartilhar ⬆️</b> no Safari → <b>Adicionar à Tela de Início</b> para jogar como um app, sem as barras do navegador.','OK']};
+  function L(){ try{ return T[LANG]||T.en; }catch(e){ return T.ko; } }
+  var ua=navigator.userAgent||'', iOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var iosSafari=iOS&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua);
+  var framed=window.top!==window, want=/[?&]install=1/.test(location.search), ev=null, shownGuide=false;
+  function standalone(){ try{ return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true; }catch(e){ return false; } }
+  if('serviceWorker' in navigator && !framed){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
+  addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); ev=e; });
+  addEventListener('appinstalled',function(){ ev=null; });
+  var btn=document.getElementById('d238i'), g=document.getElementById('d238g');
+  function guide(){ var t=L(); document.getElementById('d238t').textContent=t[1]; document.getElementById('d238b').innerHTML=t[2]; document.getElementById('d238c').textContent=t[3]; g.style.display='flex'; }
+  document.getElementById('d238c').onclick=function(){ g.style.display='none'; };
+  ['pointerdown','mousedown','touchstart','click','pointerup','mouseup','touchend'].forEach(function(k){ btn.addEventListener(k,function(e){ e.stopPropagation(); },false); g.addEventListener(k,function(e){ e.stopPropagation(); },false); });
+  var lastAct=0; function act(){ var n=Date.now(); if(n-lastAct<500) return; lastAct=n;
+    if(ev){ var p=ev; ev=null; try{ p.prompt(); }catch(e){} return; }
+    if(iOS) guide(); }
+  btn.addEventListener('pointerup',act); btn.addEventListener('click',act);   /* pointerup: the game cancels touch clicks */
+  var closeG=function(){ g.style.display='none'; }; document.getElementById('d238c').addEventListener('pointerup',closeG);
+  function onTitle(){ try{ return state==='title'; }catch(e){ return false; } }
+  (function tick(){
+    var can=!framed&&!standalone()&&(ev||iosSafari||(iOS&&want));
+    var show=can&&onTitle()&&!(window.GamjasIntro&&GamjasIntro.active)&&g.style.display!=='flex';
+    btn.style.display=show?'block':'none';
+    if(show){ btn.textContent=L()[0]; btn.classList.toggle('hot',want);
+      if(want&&iOS&&!shownGuide){ shownGuide=true; guide(); } }
+    setTimeout(tick,400);
+  })();
+})();
 </script>
 </body>
 </html>

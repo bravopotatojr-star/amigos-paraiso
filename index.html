@@ -3599,9 +3599,9 @@ function updBullets(dt){
       if(!b.shell && bulletProp(b,dx,dy)){ dead=true; break; }
       if(!b.shell && bulletTree(b)){ dead=true; break; }
       if(!b.shell && kaiju && kaijuBullet(b)){ dead=true; break; }
-      if(b.owner==='police'||b.owner==='army'||b.owner==='thug'||b.owner==='civ') forHumans(()=>{ if(!dead && state==='play' && !player.car && !(b.owner==='army'&&player.army) && Math.hypot(player.x-b.x,player.y-b.y)<(b.shell?16:10)){
+      if(b.owner==='police'||b.owner==='army'||b.owner==='thug'||b.owner==='civ') forHumans(()=>{ if(!dead && state==='play' && !player.car && !(b.owner==='army'&&player.army) && plHitB(b)){
         if(nunDeflect(b)){ dead=true; return; } hurtPlayer(b.dmg); player.hurtT=0.2; sfx('phurt'); puff(player.x,player.y,4,'#b11',60,0.3,2.5); dead=true; } });
-      if(!dead && twoP && (b.owner==='player' || (b.owner==='merc' && b.shooter))) forHumans(h=>{ if(!dead && h!==b.shooter && (b.owner==='player'||feud(b.shooter,h)) && state==='play' && !player.car && Math.hypot(player.x-b.x,player.y-b.y)<(b.shell?16:10)){   // ⚔ 플레이어끼리 총격
+      if(!dead && twoP && (b.owner==='player' || (b.owner==='merc' && b.shooter))) forHumans(h=>{ if(!dead && h!==b.shooter && (b.owner==='player'||feud(b.shooter,h)) && state==='play' && !player.car && plHitB(b)){   // ⚔ 플레이어끼리 총격
         if(nunDeflect(b)){ dead=true; return; } hurtPlayer(b.dmg); player.hurtT=0.2; player.lastHitBy=b.shooter; player.lastHitT=time; sfx('phurt'); puff(player.x,player.y,4,'#b11',60,0.3,2.5); dead=true; } });
     }
     hrClr(); b.life-=dt; if(dead||b.life<=0){ if(b.shell){ blastBy=b.shooter||null; } if(b.shell){ blastArmy=b.owner==='army'; blastPol=b.owner==='police'; blast(b.x,b.y,b.owner==='player',b.src,b.anti,b.rocket); blastArmy=false; blastPol=false; BLAST_SKIP=null; } bullets.splice(i,1); }
@@ -7096,7 +7096,7 @@ function drawAirport(){ if(GX2.on&&!GX2.nk0) return artLiveAirport();
 
 // ================== 👕 옷가게: 변장(별 -2) · 방탄복 · 가짜 경찰복 ==================
 function fakeCopOn(){ return !!(player.outfit && player.outfit.fakeCop) && !player.duty; }
-function hurtPlayer(amt){ if(player.train||rideSafe()) return; if(taleOn()&&TL.st===5&&TL.lit>0.99) return; if(player.act&&player.act.ph==='run'&&!(stars>0)&&!kaiju) amt=Math.min(amt*0.35,Math.max(0,player.hp-1));   /* 🧘 b40: 활동 중 남의 싸움에 휘말려 쓰러지지 않음 */ if(player.act&&player.act.ph!=='card'&&player.car&&player.car.actCar) return;   /* 🚂 b31: 객차 안은 안전 */ if(player.spxInv!=null&&time<player.spxInv&&time>player.spxInv-1) return; if(state==='play'&&mercs.length) markAggr(ACT,player.car?player.car.x:player.x,player.car?player.car.y:player.y); if(player.boostT>0||player.tut||cineInv()) return; if(amt>0) rumble('hurt',clamp(amt/40,0,1)); player.lastHurtT=time; player.lastHurtT=time; if(player.armor>0){ const ab=amt*0.5; amt-=ab; player.armor=Math.max(0,player.armor-ab*0.8); if(player.armor<=0){ player.armor=0; showBanner('🦺 방탄복이 다 닳았어요','#ff9f6b',2); } } if(player.kf&&player.kf.test){ if(KF_TEST_HIT){ if(player.hp-amt<=1){ amt=Math.max(0,player.hp-1); player.kf.test.lose=true; } } else if(amt>0) player.kf.test.intr='hurt'; } player.hp-=amt; }   // 🦺 방탄복: 피해 절반을 막고 그만큼 내구도가 닳음 (오른쪽 위 회색 막대)
+function hurtPlayer(amt){ if(rideSafe()) return;   /* 🚂 b41.2: 기차 안에서도 다침 (예전엔 무적) */ if(taleOn()&&TL.st===5&&TL.lit>0.99) return; if(player.act&&player.act.ph==='run'&&!(stars>0)&&!kaiju) amt=Math.min(amt*0.35,Math.max(0,player.hp-1));   /* 🧘 b40: 활동 중 남의 싸움에 휘말려 쓰러지지 않음 */ if(player.act&&player.act.ph!=='card'&&player.car&&player.car.actCar) return; if(player.spxInv!=null&&time<player.spxInv&&time>player.spxInv-1) return; if(state==='play'&&mercs.length) markAggr(ACT,player.car?player.car.x:player.x,player.car?player.car.y:player.y); if(player.boostT>0||player.tut||cineInv()) return; if(amt>0) rumble('hurt',clamp(amt/40,0,1)); player.lastHurtT=time; player.lastHurtT=time; if(player.armor>0){ const ab=amt*0.5; amt-=ab; player.armor=Math.max(0,player.armor-ab*0.8); if(player.armor<=0){ player.armor=0; showBanner('🦺 방탄복이 다 닳았어요','#ff9f6b',2); } } if(player.kf&&player.kf.test){ if(KF_TEST_HIT){ if(player.hp-amt<=1){ amt=Math.max(0,player.hp-1); player.kf.test.lose=true; } } else if(amt>0) player.kf.test.intr='hurt'; } player.hp-=amt; }   // 🦺 방탄복: 피해 절반을 막고 그만큼 내구도가 닳음 (오른쪽 위 회색 막대)
 function armorLoad(v,old){ if(typeof v==='number') return clamp(v,0,100); return (v||old)?100:0; }   // 예전 저장(참/거짓)도 읽음
 function inClothes(){ if(state!=='play'||player.car) return -1; for(let i=0;i<CLOTHES.length;i++) if(Math.hypot(player.x-CLOTHES[i].x,player.y-CLOTHES[i].y)<36) return i; return -1; }
 function buyOutfit(si,i){ if(uniformLock()) return;
@@ -8830,6 +8830,11 @@ const HEAL_R=85, HEAL_SPRINT=1.7;   // 🩺 힐러 치료 거리 (예전 170의 
 function healerTick(o,dt){ if(o.hgo){ const g=o.hgo; const dd=Math.hypot(g.x-o.x,g.y-o.y); if(dd>HEAL_R-15&&dd<420){ copMoveTo(o,g.x,g.y,125*HEAL_SPRINT,dt); o.sprintT=0.2; } }   /* 🩺 다친 아군에게 빠르게 달려감 */
   o.healT=(o.healT||0)-dt; if(o.healT>0) return; o.healT=0.3; const tg=medicHealTarget(o); o.hgo=tg?tg.q:null; if(!tg) return; const d=Math.hypot(tg.q.x-o.x,tg.q.y-o.y); if(d>HEAL_R) return; o.a=Math.atan2(tg.q.y-o.y,tg.q.x-o.x); tg.heal(1.45); healFx(o.x,o.y,tg.q.x,tg.q.y); }   // 힐러: 초당 약 5 (FIX11 (38): 틱당 2.9 → 1.45 · 간격 그대로)
 
+/* 🏜️ b41.2: 사막에서는 걸어 다니는 사람 모두 플레이어처럼 55% 속도 — 한 프레임 움직인 거리를 끝에 줄임 (순간이동·밀려남·돌진은 그대로) */
+const DSK=0.55, DSV=300;
+function dsEach(fn){ for(const L of [peds,cops,thugs,soldiers,mercs,medics,HEROES,VILLAINS,DISC,RAGERS]) for(let i=0;i<L.length;i++) fn(L[i]); if(SIFU) fn(SIFU); }
+function dsMark(o){ o._sx=o.x; o._sy=o.y; o._sf=FRM9; }
+let dsDt=0; function dsSlow(o){ if(o._sf!==FRM9||o.alive===false||o.ride||o.taxiPass) return; const dx=o.x-o._sx, dy=o.y-o._sy; if(!dx&&!dy) return; if(tileAt(o.x,o.y)!==DESERT||Math.hypot(dx,dy)>DSV*dsDt) return; const x=o._sx+dx*DSK, y=o._sy+dy*DSK; if(circleSolid(x,y,6)) return; o.x=x; o.y=y; if(o.walk>0&&Math.random()<dsDt*2.2&&onScreenAny(x,y)) puff(x,y+2,1,'#d8b878',18,0.5,3); }
 function update(dt){
   if(SET){ if(state==='play'){ try{ setTick(dt); }catch(e){ reportErr(e,'carn'); } return; } SET=null; carnFree(); }   /* 🎺 b39: 기차 무대 — 도시는 멈춤 */
   if(DUEL && state==='play' && anyDrive()) duelStrip();
@@ -8858,7 +8863,7 @@ function update(dt){
         if(Math.random()<dt*10) puff(player.x,player.y-10,1,'#6dff9a',30,0.6,3); } }
   });
   // ── 세상: 차 · 사람 (AI는 가장 가까운 플레이어를 기준으로 움직임) ──
-  const H0=ACT; FRM9++;
+  const H0=ACT; FRM9++; dsDt=dt; dsEach(dsMark);
   for(const c of cars){
     if(twoP){ const h=humanOf(c); if(h) useH(h); else if(c.dsrH&&HUMANS.includes(c.dsrH)) useH(c.dsrH); else if(c.ai||c.policeHeli) focusNear(c.x,c.y,c.type==='police'||!!c.dispatch); }
     if(c.empT>0 && !isHumanCar(c)){ c.thr=0; c.steer=0; c.hb=true; c.sirenOn=false; }   // ⚡ EMP: 엔진·전자장치가 꺼져서 그 자리에 멈춤
@@ -8894,6 +8899,7 @@ function update(dt){
   forHumans(()=>updWanted(dt)); forHumans(()=>updMission(dt)); try{ forHumans(()=>{ if(state==='play') routeTick(); }); }catch(e){ reportErr(e,'route'); } spawner(dt); useH(H0);
   forHumans(()=>{ if(state!=='play') return; if(player.armor>0 && player.armor<100 && time-(player.lastHurtT||0)>4) player.armor=Math.min(100,player.armor+2.5*dt);   // 🦺 4초 동안 안 맞으면 방탄복이 조금씩 회복 (초당 2.5)
     if(player.boostT>0){ player.boostT-=dt; if(Math.random()<0.25) parts.push({x:player.x+rand(-8,8),y:player.y+rand(-8,8),vx:0,vy:-20,life:0.4,max:0.4,color:'#9ff7ff',size:2}); } if(player.hp<=0 && !player.down) startDown(); if(player.down) updDown(dt); });   // 🩹 바로 WASTED가 아니라 잠깐 쓰러짐 → 동료가 살려줄 수 있음
+  dsEach(dsSlow);
   if(state==='title'){ bannerTick(dt); return; }
   // ── 카메라 (플레이어마다) ──
   if(DUEL_CAM&&anyDrive()) DUEL_CAM=null;
@@ -9003,7 +9009,7 @@ function drawBike(c){ const W=c.wreck; ctx.save(); ctx.translate(c.x,c.y); ctx.r
     if(c.type==='police'){ const f=Math.floor(time*8)%2===0; ctx.fillStyle=f?'#ff2a2a':'#5a1010'; ctx.fillRect(11,-4.5,2.4,3); ctx.fillStyle=f?'#1a2a5a':'#2a6aff'; ctx.fillRect(11,1.5,2.4,3); if(((stars>0||c.dispatch)&&c.ai)||c.sirenOn){ ctx.fillStyle=f?'rgba(255,40,40,.16)':'rgba(40,100,255,.16)'; ctx.beginPath(); ctx.arc(8,0,30,0,7); ctx.fill(); } } }
   const hu=isHumanCar(c);
   if(!W && (hu||(c.occupied&&c.ai))){   // 운전자 (위에서 본 모습: 어깨·팔·머리·헬멧)
-    const sh=hu?(c.hShirt||'#ff8c00'):c.rCol||'#888', sk=hu?(c.hSkin||'#f1c27d'):'#c68642', hel=c.type==='police'?'#f5f5f5':c.gangCar?'#311b45':c.bk==='desert'?'#e8d5ae':null;
+    const sh=hu?(c.hShirt||'#ff8c00'):c.type==='police'?'#2f4f96':c.rCol||'#888', sk=hu?(c.hSkin||'#f1c27d'):'#c68642', hel=c.type==='police'?'#f5f5f5':c.gangCar?'#311b45':c.bk==='desert'?'#e8d5ae':null;
     ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(-1,2,7,8,0,0,7); ctx.fill();
     ctx.strokeStyle=sh; ctx.lineWidth=3; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(-2,-5.5); ctx.lineTo(8.5,-6.5); ctx.moveTo(-2,5.5); ctx.lineTo(8.5,6.5); ctx.stroke(); ctx.lineCap='butt';   // 팔
     ctx.fillStyle=sk; ctx.beginPath(); ctx.arc(9,-6.6,1.7,0,7); ctx.arc(9,6.6,1.7,0,7); ctx.fill();   // 손
@@ -10209,17 +10215,24 @@ function artBikeStack(g,col,put,sh,sk,hel,hu){ const mid=artMix(col,'#241420',.3
   for(let z=8;z<=11;z++) put(z,()=>{ g.fillStyle=z<10?mid:z===11?artMix(col,'#fff4d6',.25):col; const q=z===11?1:0; rr(g,-2+q,-3.5+q,11-q*2,7-q*2,3); if(z>8){ g.fillStyle='#3a2822'; rr(g,-12,-3,10,6,2.4); } }); put(9,()=>{ g.fillStyle='#fff0c4'; g.beginPath(); g.arc(17,0,1.9,0,7); g.fill(); g.fillStyle='#8f1d18'; g.fillRect(-19,-1.2,2,2.4); }); put(12,()=>{ g.strokeStyle='#2a2526'; g.lineWidth=1.6; g.beginPath(); g.moveTo(9.5,-6.6); g.lineTo(9.5,6.6); g.stroke(); });
   if(!sh) return; const dk=artMix(sh,'#241420',.36), md=artMix(sh,'#241420',.14); for(let z=6;z<=11;z++) put(z,()=>{ g.fillStyle='#38343e'; rr(g,-6,-6.2,11-(z-6)*.7,3.4,1.6); rr(g,-6,2.8,11-(z-6)*.7,3.4,1.6); }); for(let z=11;z<=20;z++) put(z,()=>{ const q=(z-11)*.42; g.fillStyle=z<14?dk:z<18?md:sh; g.beginPath(); g.ellipse(-6+q,0,3.6,4.8+Math.min(1.8,(z-11)*.3),0,0,7); g.fill(); if(z>=14&&z<=17){ g.strokeStyle=z<16?dk:sh; g.lineWidth=3; g.lineCap='round'; g.beginPath(); g.moveTo(-3,-6); g.lineTo(8,-6.2); g.moveTo(-3,6); g.lineTo(8,6.2); g.stroke(); } });
   for(let z=21;z<=29;z++) put(z,()=>{ const r=Math.sqrt(Math.max(.4,21.5-(z-25)*(z-25))); g.fillStyle=hel||(z>25?'#2b1d14':sk); g.beginPath(); g.arc(-.8,0,r,0,7); g.fill(); if(!hel&&z>23&&z<=25){ g.fillStyle='#2b1d14'; g.beginPath(); g.arc(-1.6,0,r,1.4,4.9); g.fill(); } }); }
+/* 🏍️ b41.2: 경찰 오토바이 — 흰 차체에 남색 띠·뒤쪽 짐통·경광등 기둥, 운전자는 걸어 다니는 경찰과 같은 남색 제복 + 헬멧(흰 띠)·배지·검은 벨트 */
+function artPolBike(g,put,col,sh,sk,hel,hu){ artBikeStack(g,col,put,sh,sk,hel,hu); for(let z=8;z<=10;z++) put(z,()=>{ g.fillStyle='#22335f'; g.fillRect(3,-3.7,3.4,1.5); g.fillRect(3,2.2,3.4,1.5); });
+  for(let z=8;z<=13;z++) put(z,()=>{ g.fillStyle=z===13?'#fffdf4':z===10||z===11?'#22335f':'#e4e2da'; rr(g,-18,-5.6,6,3.2,1); rr(g,-18,2.4,6,3.2,1); });
+  for(let z=12;z<=17;z++) put(z,()=>{ for(const [y,c] of [[-4.2,'#d8322c'],[4.2,'#2f62d8']]){ g.fillStyle=z<15?'#5a5f66':c; g.beginPath(); g.arc(-15,y,z<15?.6:1.7,0,7); g.fill(); } });
+  if(!sh||hu) return; put(13,()=>{ g.fillStyle='#17131a'; g.beginPath(); g.ellipse(-5.2,0,3.9,5.1,0,0,7); g.fill(); }); put(18,()=>{ g.fillStyle='#ffd23a'; g.beginPath(); g.arc(-.6,-2.4,1,0,7); g.fill(); }); for(let z=21;z<=24;z++) put(z,()=>{ g.fillStyle=sk; g.beginPath(); g.arc(-.5,0,Math.sqrt(21.5-(z-25)*(z-25))+.25,0,7); g.fill(); g.fillStyle='#2b1d14'; g.beginPath(); g.arc(-1.4,0,Math.sqrt(21.5-(z-25)*(z-25)),1.7,4.6); g.fill(); }); put(25,()=>{ g.fillStyle='#f4f1e6'; g.beginPath(); g.arc(-.8,0,4.7,0,7); g.fill(); }); }
+function artPolLamp(c){ const f=Math.floor(time*8)%2===0, on=((stars>0||c.dispatch)&&c.ai)||c.sirenOn; if(!on) return; artLitP(c,-15,-4.2,17.5,2.3,f?'#ff5a48':'#7a2420'); artLitP(c,-15,4.2,17.5,2.3,f?'#28407a':'#5a9aff'); artSirGlow(c,-15,16,f,34); }
+function artSirGlow(c,lx,z,f,R){ const id=f?'sirR':'sirB'; let s=GX2.spr[id]; if(!s){ s=GX2.spr[id]=artCv(64,64); const g=s.getContext('2d'), q=g.createRadialGradient(32,32,0,32,32,32), k=f?'255,60,40,':'50,110,255,'; for(const [t,a] of [[0,.75],[.2,.42],[.5,.15],[.8,.03],[1,0]]) q.addColorStop(t,'rgba('+k+a+')'); g.fillStyle=q; g.fillRect(0,0,64,64); } const x=c.x+Math.cos(c.a)*lx, y=c.y+Math.sin(c.a)*lx-z*.92; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.drawImage(s,x-R,y-R,R*2,R*2); ctx.restore(); }   /* 🚨 b41.2: 딱딱한 동그라미 → 부드럽게 번지는 경광등 빛 */
 const ART_NA=48;
 function artVehSpr(key,ang,paint,R0){ const k=((Math.round(ang/(Math.PI*2)*ART_NA)%ART_NA)+ART_NA)%ART_NA, id=key+'|'+k; let c=GX2.cars.get(id); if(c){ GX2.cars.delete(id); GX2.cars.set(id,c); return c; }
   if(GX2.vf!==FRAMEN){ GX2.vf=FRAMEN; GX2.vn=0; } if(!GX2.nk0&&(GX2.vn>=1||GX2.ch===FRAMEN)){ for(let q=1;q<=ART_NA/2;q++) for(const w of [-q,q]){ const e=GX2.cars.get(key+'|'+((k+w+ART_NA)%ART_NA)); if(e) return e; } if(GX2.vn>=2&&GX2.cars.size) return null; } GX2.vn++; GX2.ch=FRAMEN;   /* 새 각도는 한 프레임에 하나만 굽고, 나머지는 가까운 각도를 돌려 씀 */
   const S=TOUCH.on?1.5:2, R=R0||30, U=R0?R0+24:48, Hc=R0?R0*2+30:78; c=artCv(R*4*S,Hc*S); c._R=R; c._U=U; c._H=Hc; const g=c.getContext('2d'), a=k/ART_NA*Math.PI*2; const L=[]; paint(g,(z,f)=>L.push([z,f])); L.sort((p,q)=>p[0]-q[0]); for(const [z,f] of L){ for(let h=0;h<2;h++){ g.setTransform(S,0,0,S,(z>6.5?R*3:R)*S,(U-z*.92-h*.46)*S); g.rotate(a); f(); } }
   g.setTransform(S,0,0,S,0,0); g.globalCompositeOperation='source-atop'; const q=g.createLinearGradient(R*.4,U+R*.6,R*1.66,U-R*.87); q.addColorStop(0,'rgba(255,238,200,.20)'); q.addColorStop(.5,'rgba(255,238,200,0)'); q.addColorStop(1,'rgba(30,14,40,.26)'); g.fillStyle=q; g.fillRect(0,0,R*2,Hc); g.translate(R*2,0); g.fillRect(0,0,R*2,Hc); c._k=k; GX2.cars.set(id,c);   /* 빛은 차가 돌아도 늘 왼쪽 아래에서 */
   const mx=TOUCH.on?30:140; if(GX2.cars.size>mx){ const o=GX2.cars.keys().next().value, d=GX2.cars.get(o); d.width=d.height=0; GX2.cars.delete(o); } return c; }
-function artCarOk(c){ return !c.wreck&&!c.air&&!c.tank&&!c.body&&!c.sports&&!c.armored&&!c.ambulance&&c.type!=='police'&&!(c.fallT!=null&&!c.occupied&&c.bike&&time-c.fallT<600)&&!LOD_FAR; }
-function artCar(c){ if(artVeh(c)) return true; if(!artCarOk(c)) return false; const col=artHex(c.color), hu=isHumanCar(c), bike=!!c.bike; let key=col, pf=(g,put)=>artCarStack(g,col,put); if(bike){ const on=hu||(c.occupied&&c.ai), sh=on?artHex(hu?(c.hShirt||'#ff8c00'):c.rCol||'#888888'):'', sk=artHex(hu?(c.hSkin||'#f1c27d'):'#c68642'), hel=c.gangCar?'#311b45':c.bk==='desert'?'#e8d5ae':''; key='b'+col+sh+sk+hel; pf=(g,put)=>artBikeStack(g,col,put,sh,sk,hel,hu); if(c.bk==='side') [key,pf]=artSide(c,key,sh,sk,hel,hu); }
+function artCarOk(c){ return !c.wreck&&!c.air&&!c.tank&&!c.body&&!c.sports&&!c.armored&&!c.ambulance&&(c.bike||c.type!=='police')&&!(c.fallT!=null&&!c.occupied&&c.bike&&time-c.fallT<600)&&!LOD_FAR; }
+function artCar(c){ if(artVeh(c)) return true; if(!artCarOk(c)) return false; const col=artHex(c.color), hu=isHumanCar(c), bike=!!c.bike; let key=col, pf=(g,put)=>artCarStack(g,col,put); if(bike){ const on=hu||(c.occupied&&c.ai), pol=!hu&&c.type==='police', sh=on?artHex(hu?(c.hShirt||'#ff8c00'):pol?'#2f4f96':c.rCol||'#888888'):'', sk=artHex(hu?(c.hSkin||'#f1c27d'):'#c68642'), hel=c.gangCar?'#311b45':c.bk==='desert'?'#e8d5ae':pol?'#22335f':''; key='b'+col+sh+sk+hel; pf=(g,put)=>artBikeStack(g,col,put,sh,sk,hel,hu); if(c.bk==='side') [key,pf]=artSide(c,key,sh,sk,hel,hu); if(c.type==='police'){ key+='P'; pf=(g,put)=>artPolBike(g,put,col,sh,sk,hel,hu); } }
   const s=artVehSpr(key,c.a,pf); if(!s) return false; ctx.save(); ctx.translate(c.x,c.y); ctx.save(); ctx.rotate(c.a); ctx.fillStyle='rgba(30,18,32,.42)'; if(c.bk==='side') rrect(-19,-10,40,28,7); else if(bike) rrect(-18,-4,37,8.5,4); else { rrect(-23,-11,47,23,8); ctx.fillStyle='rgba(30,18,32,.30)'; rrect(-21,-9.5,43,20,6); } ctx.restore();
   let r=c.a-s._k/ART_NA*Math.PI*2; r-=Math.round(r/(Math.PI*2))*Math.PI*2; ctx.rotate(r); wh_a=c.a-r; { const w=artSway(c); artVBlit(s,w,bike||(TOUCH.on&&FX<2)?0:w.w); } ctx.restore();
-  if(c.thr<0){ ctx.save(); ctx.translate(c.x,c.y-6.5); ctx.rotate(c.a); ctx.fillStyle='#ff4a35'; if(bike) ctx.fillRect(-20,-1.4,2.4,2.8); else { ctx.fillRect(-22.4,-8,2.4,3.6); ctx.fillRect(-22.4,4.4,2.4,3.6); } ctx.restore(); } return true; }
+  if(c.thr<0){ ctx.save(); ctx.translate(c.x,c.y-6.5); ctx.rotate(c.a); ctx.fillStyle='#ff4a35'; if(bike) ctx.fillRect(-20,-1.4,2.4,2.8); else { ctx.fillRect(-22.4,-8,2.4,3.6); ctx.fillRect(-22.4,4.4,2.4,3.6); } ctx.restore(); } if(bike&&c.type==='police') artPolLamp(c); return true; }
 function artLamp(l,on){ const z=40, hx=l.x+(l.hx-l.x)*.9, hy=l.y+(l.hy-l.y)*.5-z, lit=on&&lampLit(l); ctx.fillStyle='rgba(34,20,34,.38)'; ctx.beginPath(); ctx.ellipse(l.x+1,l.y,4.6,2.8,0,0,7); ctx.fill(); ctx.lineCap='round'; ctx.strokeStyle='#38424a'; ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(l.x,l.y); ctx.lineTo(l.x+(l.broken&&l.tilt?6:0),l.y-z+3); ctx.stroke(); ctx.lineWidth=1.8; ctx.beginPath(); ctx.moveTo(l.x+(l.broken&&l.tilt?6:0),l.y-z+3); ctx.quadraticCurveTo(l.x,l.y-z-5,hx,hy-1); ctx.stroke(); ctx.lineCap='butt'; ctx.fillStyle='rgba(255,246,220,.22)'; ctx.fillRect(l.x-1.2,l.y-z+4,.9,z-6); ctx.fillStyle='#38424a'; ctx.fillRect(l.x-2.6,l.y-3.4,5.2,4); ctx.fillStyle='#2c343b'; ctx.beginPath(); ctx.ellipse(hx,hy-1.6,5,2.4,0,0,7); ctx.fill(); ctx.fillStyle=lit?'#fff0c0':l.broken?'#59606a':'#e4e2d4'; ctx.beginPath(); ctx.ellipse(hx,hy+1,3.4,2.6,0,0,7); ctx.fill(); }
 
 /* ---------- 빛 그림 한 장: 햇빛색 → 그늘 → 불빛 → 화면에 한 번 곱하기 ---------- */
@@ -10578,7 +10591,7 @@ function artVPaint(k,col,o){ return (g,put0)=>{ const put=(z,f)=>put0(z,()=>f(g)
 function artVDraw(k,x,y,a,col,o,key,al){ const R=VSZ[k]||30, s=artVehSpr(key||k+col,a,artVPaint(k,col,o),R); if(!s) return false; ctx.save(); ctx.translate(x,y); let r=a-s._k/ART_NA*Math.PI*2; r-=Math.round(r/(Math.PI*2))*Math.PI*2; if(al!=null) ctx.scale(al,al); ctx.rotate(r); wh_a=a-r; artVBlit(s,GX2.vs,GX2.vs&&R===30?GX2.vs.w:0); ctx.restore(); return true; }
 function artVShadow(x,y,a,L,W){ ctx.save(); ctx.translate(x,y); ctx.rotate(a); ctx.fillStyle='rgba(30,18,32,.40)'; rrect(-L-2,-W-1.5,L*2+4,W*2+3,6); ctx.restore(); }
 function artLitP(c,lx,ly,z,s,col){ const ca=Math.cos(c.a), sn=Math.sin(c.a); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(c.x+ca*lx-sn*ly,c.y+sn*lx+ca*ly-z*.92,s,0,7); ctx.fill(); }
-function artSiren(c,z,x0,on){ const f=Math.floor(time*8)%2===0; artLitP(c,x0,-4,z,2.8,f?'#ff4a3a':'#7a2420'); artLitP(c,x0,4,z,2.8,f?'#28407a':'#4a8aff'); if(on){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.42; ctx.fillStyle=f?'#a02018':'#1840a0'; ctx.beginPath(); ctx.arc(c.x,c.y-z,36,0,7); ctx.fill(); ctx.restore(); } }
+function artSiren(c,z,x0,on){ const f=Math.floor(time*8)%2===0; artLitP(c,x0,-4,z,2.8,f?'#ff4a3a':'#7a2420'); artLitP(c,x0,4,z,2.8,f?'#28407a':'#4a8aff'); if(on) artSirGlow(c,x0,z,f,46); }
 /* 새 탈것을 그렸으면 true */
 function artVeh(c){ if(LOD_FAR) return false; GX2.vs=null; if(c.air) return artAir(c); GX2.vs=c.wreck?null:artSway(c); const q=artVeh2(c); GX2.vs=null; return q; }
 function artVeh2(c){  const W=c.wreck; if(c.tank) return artTankV(c); let k=null, o={w:W}, key; if(c.bike){ if(W){ k='bikeF'; c._wc=1; } else if(c.fallT!=null&&!c.occupied&&time-c.fallT<600) k='bikeF'; else return false; } else if(W) k='wreck'; else if(c.body&&VPT[c.body]) k=c.body; else if(c.ambulance) k='ambulance'; else if(c.type==='police') k='police'; else if(c.sports) k='sports'; else if(c.armored) k='armored'; else return false;
@@ -13700,10 +13713,12 @@ function boardTrain(b){ player.train={id:b.tr.id,ci:b.ci}; autoPath=null; mouseD
 function leaveTrain(forced){ const R=player.train; if(!R) return; player.train=null; const tr=trainById(R.id); if(!tr){ const f=freeSpot(player.x,player.y,200); player.x=f.x; player.y=f.y; return; }
   const S=trainSegs(tr), q=S[Math.min(R.ci,S.length-1)]; player.x=clamp(q.x,2*T,(N-2)*T); player.y=q.y; if(tr.stopT>0&&q.x>30*T&&q.x<41*T){ player.x=clamp(q.x,33.5*T,37.5*T); player.y=19.5*T; } else trPush(player,tr,9); const f=toMain({x:player.x,y:player.y}); if(f){ player.x=f.x; player.y=f.y; }
   if(forced){ return; } if(tr.v>60){ hurtPlayer(12); player.stunT=Math.max(player.stunT||0,0.5); showBanner('🚂 달리는 기차에서 뛰어내렸다!','#ffb86b',2); } else { sfx('tick'); showBanner('🚉 기차에서 내렸다','#ffd27a',1.6); } }
-function trainRideSync(){ forHumans(()=>{ const R=player.train; if(!R) return; const tr=trainById(R.id); if(!tr||state!=='play'||player.hp<=0){ player.train=null; return; } const S=trainSegs(tr), q=S[Math.min(R.ci,S.length-1)];
-  const inMap=q.x>2*T&&q.x<(N-2)*T; player.x=clamp(q.x,2*T,(N-2)*T); player.y=q.y; player.a=q.a; if(player.car) player.train=null;
+/* 🚂 b41.2: 객차에 탄 사람은 창가 폭만큼(앞뒤 26 · 옆 객차 폭) 총알에 맞음 — 달리는 기차라 점으로 재면 거의 안 맞음 */
+function plHitB(b){ const dx=b.x-player.x, dy=b.y-player.y; if(!player.train) return Math.hypot(dx,dy)<(b.shell?16:10); const c=Math.cos(player.a0T||0), s=Math.sin(player.a0T||0); return Math.abs(dx*c+dy*s)<26&&Math.abs(-dx*s+dy*c)<TR_HW+(b.shell?6:0); }
+function trainRideSync(){ forHumans(()=>{ const R=player.train; if(!R) return; const tr=trainById(R.id); if(!tr||state!=='play'){ player.train=null; return; } if(player.hp<=0||player.down){ leaveTrain(true); return; }   /* 쓰러지면 선로 옆으로 */ const S=trainSegs(tr), q=S[Math.min(R.ci,S.length-1)];
+  const inMap=q.x>2*T&&q.x<(N-2)*T; player.x=clamp(q.x,2*T,(N-2)*T); player.y=q.y; player.a=player.a0T=q.a; if(player.car) player.train=null;
   if(!inMap&&(!R.turnMsgT||time-R.turnMsgT>4)){ R.turnMsgT=time; showBanner('🔁 기차가 돌아 나오는 중…','#cfd8dc',2); } }); }
-function drawTrainRider(){ const q=player; ctx.save(); ctx.translate(q.x,q.y); ctx.fillStyle='rgba(255,230,120,.95)'; ctx.beginPath(); ctx.moveTo(0,-30); ctx.lineTo(-7,-41); ctx.lineTo(7,-41); ctx.fill(); ctx.restore(); }   /* 탄 객차 위 표시 */
+function drawTrainRider(){ const q=player; ctx.save(); ctx.translate(q.x,q.y); ctx.fillStyle=q.hurtT>0?'rgba(255,70,60,.98)':'rgba(255,230,120,.95)'; ctx.beginPath(); ctx.moveTo(0,-30); ctx.lineTo(-7,-41); ctx.lineTo(7,-41); ctx.fill(); ctx.restore(); }   /* 탄 객차 위 표시 */
 function trOnTrack(tr,x,y,r){ const [a,b]=trainSpan(tr); if(x<a-r||x>b+r) return false; return Math.abs(y-trackY(x,tr.off))<TR_HW+r; }
 function trPush(o,tr,r){ const ty=trackY(o.x,tr.off), s=o.y<ty?-1:1; for(const k of [TR_HW+r+14,TR_HW+r+30,TR_HW+r+52]){ const ny=ty+s*k; if(!circleSolid(o.x,ny,r)){ o.y=ny; return; } } const f=freeSpot(o.x,ty+s*(TR_HW+r+20),160); o.x=f.x; o.y=f.y; }
 function trainHits(tr,dt){ { const [a,b]=trainSpan(tr); if(b<-2*T||a>(N+2)*T) return; } if(WRK_N>0) wrkTrainSmash(tr);
@@ -14883,7 +14898,7 @@ if(touchDetect()) touchEnable();   /* 📱 터치 기기 감지 (전체 화면·
 if(TOUCH.on) a2hsCheck();
 if(typeof addEventListener==='function') addEventListener('resize',()=>{ TOUCH.sa=null; });
 // ================== 📱 FIX19 (78~88 · 모바일 2차) ==================
-const GAME_VER='b41.1';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
+const GAME_VER='b41.2';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
 /* 78: 탭 영역 등록부 — 메뉴·안내를 그릴 때 화면 사각형을 넣고(프레임마다 개수만 0으로 · 객체 재사용) 탭하면 그 동작 */
 const TAPR=[]; let TAPN=0;
 function tapReg(x,y,w,h,fn){ if(!TOUCH.on) return; let r=TAPR[TAPN]; if(!r){ r={x:0,y:0,w:0,h:0,fn:null}; TAPR[TAPN]=r; } r.x=x; r.y=y; r.w=w; r.h=h; r.fn=fn; TAPN++; }

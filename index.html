@@ -2214,6 +2214,10 @@ function makeTank(c){ c.tank=true; c.hp=c.maxHp=260; c.color='#4b5a2a'; c.turret
 function damage(c,amt){ if(c.callTo) return; /* 부른 차는 오는 길에 안 부서짐 */ if(c.wreck) return; if(cineInv()&&isHumanCar(c)) return; if(isHumanCar(c)&&easyDrive) amt*=0.5; if(c.tank) amt*=0.4; if(c.armored) amt*=0.6; c.hp-=amt; if(c.hp<=0) explode(c); }
 
 const NUDGE8=[[1,0],[-1,0],[0,1],[0,-1],[0.71,0.71],[-0.71,0.71],[0.71,-0.71],[-0.71,-0.71]];
+/* 🧱 b58: 스틱을 벽 정면이나 구석으로 밀고 있으면 차가 두리번거리지 않고 가만히 */
+function wallStick(c,sa){ const x=Math.cos(sa), y=Math.sin(sa), Q=c.cnr; if(Q){ if(x*Q.x+y*Q.y>.1&&x*Q.u+y*Q.v>.1&&Math.hypot(c.x-Q.px,c.y-Q.py)<16){ c.thr=0; c.steer=0; return; } c.cnr=null; }
+  const W=c.wl; if(!W) return; if(x*W.x+y*W.y>.93){ c.thr=0; return; }
+  if((W.u||W.v)&&time-W.t<.5&&x*W.x+y*W.y>.1&&x*W.u+y*W.v>.1){ const K=carK(c), h=(p,q)=>carHits(c.x+p*20,c.y+q*20,p?0:Math.PI/2,K); if(h(W.x,W.y)&&h(W.u,W.v)) c.cnr={x:W.x,y:W.y,u:W.u,v:W.v,px:c.x,py:c.y}; W.u=W.v=0; } }
 function physics(c,dt){
   if(c.air) return airPhysics(c,dt); if(c.jump) return jumpTick(c,dt);
   let fx=Math.cos(c.a), fy=Math.sin(c.a);
@@ -2238,7 +2242,7 @@ function physics(c,dt){
   let steer=c.steer;
   if(isP){ c.steerS=(c.steerS||0); const r=c.auto?9:(ez?5:12); c.steerS+=clamp(c.steer-c.steerS,-r*dt,r*dt); steer=c.steerS; }
   const sf = ez ? clamp(fs/50,-1,1) : clamp(fs/120,-1,1);
-  const rate = (ez ? 3.0*(1-0.45*Math.min(1,Math.abs(fs)/380)) : 2.7)*(c.bike?1.15:1)*(c.lean?1+0.25*Math.max(0,c.lean*Math.sign(steer)):1);
+  const rate = (ez ? 3.0*(1-0.45*Math.min(1,Math.abs(fs)/380)) : !isP&&c.wT>.35 ? 5 : 2.7)*(c.bike?1.15:1)*(c.lean?1+0.25*Math.max(0,c.lean*Math.sign(steer)):1);
   let na=c.a+steer*rate*dt*sf*(c.hb?1.4:1);
   // 자동 정렬: 핸들을 놓으면 도로 방향(상하좌우)으로 차가 저절로 맞춰짐
   if(ez && !c.auto && Math.abs(c.steer)<0.1 && Math.abs(fs)>40 && !c.hb){
@@ -2246,6 +2250,7 @@ function physics(c,dt){
     const d=angN(tgtA-na);
     if(Math.abs(d)<0.7) na+=clamp(d,-3.5*dt,3.5*dt);
   }
+  if(c.wl){ const W=c.wl, m=fs<-5?-1:1; if(!ez||!hit(c.x+W.x*7,c.y+W.y*7,c.a)) c.wl=null; else if(m*(Math.cos(na)*W.x+Math.sin(na)*W.y)>-0.02&&Math.abs(Math.cos(c.a)*W.x+Math.sin(c.a)*W.y)<.985){ /* 🧱 b58: 벽 쪽으로는 더 안 꺾고 벽을 따라 나란히 */ let pa=Math.atan2(W.x,-W.y); if(Math.abs(angN(pa-c.a))>Math.PI/2) pa+=Math.PI; na=c.a+clamp(angN(pa-c.a),-4*dt,4*dt); c.steerS=0; } }
   if(!hit(c.x,c.y,na)) c.a=na;
   else if(Math.abs(na-c.a)>1e-5){ let ok=false;   // 벽에 딱 붙어 있어도 돌 수 있게: 살짝 벽에서 떼면서 회전
     for(const r of [2,4,7]){ for(const [ox,oy] of NUDGE8) if(!hit(c.x+ox*r,c.y+oy*r,na)){ c.x+=ox*r; c.y+=oy*r; c.a=na; ok=true; break; } if(ok) break; } }
@@ -2261,8 +2266,9 @@ function physics(c,dt){
     if(ez){
       // 쉬운 운전: 벽을 따라 미끄러지고 차가 벽과 나란하게 돌아감
       const tryRot=(ax)=>{ const d=angN(ax-c.a), a2=c.a+clamp(d,-4*dt,4*dt); if(!hit(c.x,c.y,a2)) c.a=a2; };
-      if(!hit(nx,c.y,c.a)){ c.x=nx; c.vy=0; c.vx*=0.9; tryRot(c.vx>=0?0:Math.PI); }
-      else if(!hit(c.x,ny,c.a)){ c.y=ny; c.vx=0; c.vy*=0.9; tryRot(c.vy>=0?Math.PI/2:-Math.PI/2); }
+      const wall=(x,y)=>{ const W=c.wl; if(W&&(W.x!==x||W.y!==y)&&time-W.t<.35){ W.u=x; W.v=y; return false; } if(W&&W.x===x&&W.y===y) W.t=time; else c.wl={x,y,t:time,u:0,v:0}; return true; };   /* 모서리에서 두 벽이 번갈아 잡아당기지 않게 */
+      if(!hit(nx,c.y,c.a)){ c.x=nx; const y=c.vy>0?1:-1; c.vy=0; c.vx*=0.97; if(wall(0,y)) tryRot(Math.abs(angN(c.a))<Math.PI/2?0:Math.PI); }
+      else if(!hit(c.x,ny,c.a)){ c.y=ny; const x=c.vx>0?1:-1; c.vx=0; c.vy*=0.97; if(wall(x,0)) tryRot(Math.sin(c.a)>=0?Math.PI/2:-Math.PI/2); }
       else { c.vx*=-0.15; c.vy*=-0.15; }
     }
     else if(!hit(nx,c.y,c.a)){ c.x=nx; c.vy*=-0.2; c.vx*=0.8; }
@@ -2334,7 +2340,9 @@ function aiDrive(c,dt){ if(c.blind>time&&c.blind-time<3){ c.thr=0.35; c.steer=Ma
   if(c.raidBike){ if(raid!==c.raidGoal||!c.occupied){ c.raidGoal=null; c.raidBike=false; c.rbPh=null; if(c.occupied) c.ai='npc'; } else if(raidBikeTick(c,dt)) return; }   /* 🏍️ b33 */
   if(c.raidGoal){                                  // 🟣 갱단 습격 차량: 경찰서 근처에서 세우고 갱단원이 내림
     const ev=c.raidGoal, dv=Math.hypot(ev.x-c.x,ev.y-c.y), fsr=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);
+    if(c.rgE!==ev||dv<c.rgB-40){ c.rgE=ev; c.rgB=dv; c.rgT=0; } else c.rgT+=dt;
     if(raid!==ev){ c.raidGoal=null; c.ai='npc'; }
+    else if(c.rgT>22&&dv>=560){ const n=c.crew||3; for(let k=0;k<n;k++){ const f=freeSpot(c.x+rand(-44,44),c.y+rand(-44,44),90), o=makeThug(f.x,f.y,'raid'); o.rsub=c.raidRole||null; o.rwalk=true; o.lane=(k-(n-1)/2)*70; o.strafe=Math.random()<0.5?1:-1; o.strafeT=rand(0.8,1.8); o.fireT=rand(0.6,2); thugs.push(o); } c.raidGoal=null; c.ai=null; c.occupied=false; c.thr=0; c.steer=0; return; }
     else if(dv<560){ c.thr=fsr>10?-1:0; c.steer=0; c.hb=false;   // 경찰서에서 멀찍이 세우고
       if(Math.abs(fsr)<45){ const n=c.crew||3, px=-(ev.y-c.y)/dv, py=(ev.x-c.x)/dv; for(let k=0;k<n;k++){ const side=(k-(n-1)/2)*40; let gx=c.x+px*side+rand(-8,8), gy=c.y+py*side+rand(-8,8); const f=freeSpot(gx,gy,60); const o=makeThug(f.x,f.y,'raid'); o.offT=time+1.2; o.rsub=c.raidRole||null; o.lane=(k-(n-1)/2)*70+rand(-20,20); o.strafe=Math.random()<0.5?1:-1; o.strafeT=rand(0.8,1.8); o.fireT=rand(0.6,2); thugs.push(o); }   // 옆으로 흩어져 내림
         c.raidGoal=null; c.ai=null; c.occupied=false; }
@@ -2362,8 +2370,10 @@ function aiDrive(c,dt){ if(c.blind>time&&c.blind-time<3){ c.thr=0.35; c.steer=Ma
   if(chase){ tx=pp.x; ty=pp.y; }
   else{
     if(!c.wp.length) snap(c);
-    let w=c.wp[0];
-    if(Math.hypot(w.x-c.x,w.y-c.y) < (w.k==='t'?20:26)){ c.wp.shift(); if(!c.wp.length) advance(c); w=c.wp[0]; }
+    let w=c.wp[0]; const wd=Math.hypot(w.x-c.x,w.y-c.y);
+    /* 🌀 b58: 점 둘레를 돌기 시작하면 (가까운데 계속 옆이나 뒤에 있으면) 핸들을 더 꺾고, 그래도 안 되면 지나간 것으로 침 */
+    if(c.wL!==w){ c.wL=w; c.wT=0; } else if(wd<150){ const v=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a); if(v>25&&Math.abs(angN(Math.atan2(w.y-c.y,w.x-c.x)-c.a))>.8) c.wT+=dt; }
+    if(wd < (w.k==='t'?20:26)||c.wT>1.8){ c.wp.shift(); if(!c.wp.length) advance(c); w=c.wp[0]; c.wL=w; c.wT=0; }
     tx=w.x; ty=w.y;
   }
   const fx=Math.cos(c.a), fy=Math.sin(c.a), fs=c.vx*fx+c.vy*fy;
@@ -7840,7 +7850,7 @@ function controlPlayer(dt){
       if(Math.abs(diff)>2.4 || (c.revS && Math.abs(diff)>1.6 && fs<40)){   /* 🚗 b22: 스틱을 차 반대쪽으로 당기면 브레이크 → 멈추면 후진 (뒤쪽이 스틱 방향으로) */
         c.revS=true; if(fs>25){ c.thr=-1; c.steer=0; } else { c.thr=-Math.max(0.5,gp.lm); c.steer=clamp(-angN(sa-c.a-Math.PI)*2.2,-1,1); } }
       else { c.revS=false; c.steer=clamp(diff*2.2,-1,1);
-        c.thr = Math.abs(diff)<1.2 ? gp.lm : (fs>120 ? -0.6 : 0.5*gp.lm); }
+        c.thr = Math.abs(diff)<1.2 ? gp.lm : (fs>120 ? -0.6 : 0.5*gp.lm); wallStick(c,sa); }
     } else c.revS=false;
   } else if(gp.on && gp.lm>0){                       // 왼쪽 스틱으로 걷기 (끝까지 밀거나 스틱 누르면 달리기)
     const sp=((gp.lm>0.9||gp.LS||actDown('run'))?165:50+gp.lm*55)*BOOST()*(tileAt(player.x,player.y)===DESERT?0.55:1), l=Math.hypot(gp.lx,gp.ly);
@@ -14105,14 +14115,19 @@ function drawTrainDebris(){ for(const D of TR_DEBRIS){ if(!onScreenAny(D.x,D.y))
   if(D.fireT>0){ ctx.globalAlpha=f*Math.min(1,D.fireT/2)*(0.55+0.25*Math.sin(time*23+D.x)); ctx.fillStyle='#ff8a1e'; ctx.beginPath(); ctx.arc(-D.hl*0.3,0,6+3*Math.sin(time*17),0,7); ctx.arc(D.hl*0.35,2,5,0,7); ctx.fill(); }
   if(hf>0){ ctx.globalAlpha=f*hf*0.7; ctx.fillStyle='#fff3c0'; ctx.fillRect(-D.hl,-TR_HW,D.hl*2,TR_HW*2); }
   ctx.restore(); } }
+/* 🚂 b58: 두 기차 사이 지키기. 한 바퀴(가는 길 + 오는 길)에서의 자리로 재서, 지도 밖에서 기다려 반 바퀴쯤 벌림. 같은 선로에서는 앞차 꼬리를 보고 멈춤 */
+const trD=()=>x2s(TR_X1)-x2s(TR_X0), trLp=t=>t.dir>0?t.s-x2s(TR_X0):trD()+x2s(TR_X1)-t.s, trGap=(a,b)=>{ const w=2*trD(); return ((b-a)%w+w)%w; };
+const trRoom=d=>{ const p=d>0?0:trD(); return !TRAINS.some(q=>Math.min(trGap(p,trLp(q)),trGap(trLp(q),p))<trD()*.6); };
+function trWait(tr){ const [a,b]=trainSpan(tr); if(tr.dir>0?b>-6*T:a<(N+6)*T) return false; if(HUMANS.some(h=>hP(h).train&&hP(h).train.id===tr.id)) return false; const p=trLp(tr); return TRAINS.some(q=>{ if(q===tr) return false; const g=trGap(p,trLp(q)); return g<trD()*.75&&!(g===0&&tr.id<q.id); }); }
+function trAhead(tr){ let d=1e9; for(const q of TRAINS) if(q!==tr&&q.dir===tr.dir&&(q.s-tr.s)*tr.dir>=0&&!(q.s===tr.s&&tr.id<q.id)) d=Math.min(d,(q.s-q.dir*q.L-tr.s)*tr.dir); return d; }
 function updTrains(dt){ updTrainWrecks(dt);
-  if(state==='play'||twoP){ TRN.next-=dt; if(TRN.next<=0){ if(!bossOn()&&(TRN.hold[TRN.dir]||0)<=time){ if(TRAINS.length<TRAIN_MAX&&!TRAINS.some(q=>q.dir===TRN.dir&&Math.abs(q.s-x2s(TRN.dir>0?TR_X0:TR_X1))<q.L+400)){ TRAINS.push(mkTrain(TRN.dir)); TRN.dir=-TRN.dir; TRN.next=rand(TRAIN_GAP[0],TRAIN_GAP[1]); } else TRN.next=8; } else { if(!bossOn()) TRN.dir=-TRN.dir; TRN.next=8; } } }
+  if(state==='play'||twoP){ TRN.next-=dt; if(TRN.next<=0){ if(!bossOn()&&(TRN.hold[TRN.dir]||0)<=time){ if(TRAINS.length<TRAIN_MAX&&!trRoom(TRN.dir)){ TRN.dir=-TRN.dir; TRN.next=2; } else if(TRAINS.length<TRAIN_MAX){ TRAINS.push(mkTrain(TRN.dir)); TRN.dir=-TRN.dir; TRN.next=rand(TRAIN_GAP[0],TRAIN_GAP[1]); } else TRN.next=8; } else { if(!bossOn()) TRN.dir=-TRN.dir; TRN.next=8; } } }
   for(let i=TRAINS.length-1;i>=0;i--){ const tr=TRAINS[i]; tr.t+=dt;
     const mid=s2xy(tr.s-tr.dir*tr.L*0.5,tr.off)[0], nearSt=mid>26*T&&mid<42*T; let want=nearSt?165:330;
     /* 🚉 b30: 중앙역에 멈춤 (객차 가운데를 승강장에 맞춰 STA_STOP초) → 이때 탈 수 있음 */
     if(tr.stopT>0){ tr.stopT-=dt; tr.v=0; if(tr.stopT<=0){ tr.hornT=1.2; sfx('trainHorn',tr.x,trackY(tr.x,tr.off)); } }
     else { const d=(x2s(35.5*T)-(tr.s-tr.dir*tr.L*0.5))*tr.dir; if(!tr.stopDone&&d>-4&&d<900){ want=Math.min(want,Math.sqrt(2*80*Math.max(0,d))); if(d<8&&tr.v<45){ tr.v=0; tr.stopT=STA_STOP; tr.stopDone=true; } }
-      tr.v+=clamp(want-tr.v,-90*dt,70*dt); const [a0,b0]=trainSpan(tr), off=b0<-2*T||a0>(N+2)*T; tr.s+=tr.dir*tr.v*dt*(off?3:1); }   /* 지도 밖(회차 구간)은 3배 빠르게 */
+      const ah=trAhead(tr), [a0,b0]=trainSpan(tr), off=b0<-2*T||a0>(N+2)*T; if(ah<4000) want=Math.min(want,Math.sqrt(2*70*Math.max(0,ah-300))); if(trWait(tr)){ tr.v=0; want=0; } tr.v+=clamp(want-tr.v,-90*dt,70*dt); tr.s+=tr.dir*Math.min(tr.v*dt*(off?3:1),Math.max(0,ah-140)); }   /* 지도 밖(회차 구간)은 3배 빠르게 */
     tr.x=s2xy(tr.s,tr.off)[0];
     const tail=s2xy(tr.s-tr.dir*tr.L,tr.off)[0]; if(tr.dir>0?tail>TR_X1:tail<TR_X0){ trainTurn(tr); }   /* 🔁 b30: 지도 밖에서 돌아 반대 선로로 다시 들어옴 (순환) */
     trainHits(tr,dt); trainHorn(tr,dt); trainFx(tr,dt); }
@@ -15468,7 +15483,7 @@ if(touchDetect()) touchEnable();   /* 📱 터치 기기 감지 (전체 화면·
 if(TOUCH.on) a2hsCheck();
 if(typeof addEventListener==='function') addEventListener('resize',()=>{ TOUCH.sa=null; });
 // ================== 📱 FIX19 (78~88 · 모바일 2차) ==================
-const GAME_VER='b57';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
+const GAME_VER='b58';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
 /* 78: 탭 영역 등록부 — 메뉴·안내를 그릴 때 화면 사각형을 넣고(프레임마다 개수만 0으로 · 객체 재사용) 탭하면 그 동작 */
 const TAPR=[]; let TAPN=0;
 function tapReg(x,y,w,h,fn){ if(!TOUCH.on) return; let r=TAPR[TAPN]; if(!r){ r={x:0,y:0,w:0,h:0,fn:null}; TAPR[TAPN]=r; } r.x=x; r.y=y; r.w=w; r.h=h; r.fn=fn; TAPN++; }

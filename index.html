@@ -15524,7 +15524,7 @@ if(touchDetect()) touchEnable();   /* 📱 터치 기기 감지 (전체 화면·
 if(TOUCH.on) a2hsCheck();
 if(typeof addEventListener==='function') addEventListener('resize',()=>{ TOUCH.sa=null; });
 // ================== 📱 FIX19 (78~88 · 모바일 2차) ==================
-const GAME_VER='b61';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
+const GAME_VER='b62';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
 /* 78: 탭 영역 등록부 — 메뉴·안내를 그릴 때 화면 사각형을 넣고(프레임마다 개수만 0으로 · 객체 재사용) 탭하면 그 동작 */
 const TAPR=[]; let TAPN=0;
 function tapReg(x,y,w,h,fn){ if(!TOUCH.on) return; let r=TAPR[TAPN]; if(!r){ r={x:0,y:0,w:0,h:0,fn:null}; TAPR[TAPN]=r; } r.x=x; r.y=y; r.w=w; r.h=h; r.fn=fn; TAPN++; }
@@ -15711,10 +15711,10 @@ let UPMS=0;   /* update 한 번에 걸리는 시간(고르게) */
 function frame(now){
   requestAnimationFrame(frame); if(fps30On()&&now-QUAL.last30<30) return; QUAL.last30=now; FRAMEN++; const fT0=performance.now(); try{ qualTick(now); }catch(_){} TAPN=0;   /* 82: 30 FPS 제한 · 화질 자동 · 78: 탭 영역 새로 */                       // 먼저 다음 프레임을 예약 → 오류가 나도 멈추지 않음
   try{ fxTune(now-last); }catch(_){}
-  const rawDt=Math.max(0,Math.min(.1,(now-last)/1000)), dt=Math.min(.033,rawDt); last=now;
+  const rawDt=Math.max(0,Math.min(.1,(now-last)/1000)), dt=Math.min(.04,rawDt); last=now;
   pollPausePads(); try{ padLostTick(); }catch(_){} if(paused && !canPause()) setPause(false);
   kRealDt=dt;
-  if(!paused && !tutBlock1P()){ if(LASTW){ LASTW.t+=rawDt; if(LASTW.t>LASTW.dur) LASTW=null; } if(SLOWMO>0) SLOWMO-=rawDt; if(hitStopT>0) hitStopT-=rawDt; else { const k=timeScale*(LASTW&&!LASTW.inKO&&slowOK()?0.3:1)*(SLOWMO>0&&slowOK()?0.35:1), n=rawDt>.036?Math.max(1,Math.min(3,Math.ceil(rawDt/.034),1+Math.floor(rawDt*450/Math.max(1,UPMS)))):1;   /* b54: 계산이 프레임 시간의 45%를 넘지 않는 만큼 나눠 여러 번 */ for(let i=0;i<n;i++) try{ const u0=performance.now(); update(k*(n>1?Math.min(.034,rawDt/n):dt)); UPMS+=(performance.now()-u0-UPMS)*.2; }catch(e){ reportErr(e,'update'); } } }   // 🕯️ 마지막 대사 중엔 슬로모션   // 💥 히트스톱: 큰 타격 때 아주 잠깐 멈칫
+  if(!paused && !tutBlock1P()){ if(LASTW){ LASTW.t+=rawDt; if(LASTW.t>LASTW.dur) LASTW=null; } if(SLOWMO>0) SLOWMO-=rawDt; if(hitStopT>0) hitStopT-=rawDt; else { const k=timeScale*(LASTW&&!LASTW.inKO&&slowOK()?0.3:1)*(SLOWMO>0&&slowOK()?0.35:1), n=rawDt>.0405?Math.max(1,Math.min(3,Math.ceil(rawDt/.0405),1+Math.floor(rawDt*450/Math.max(1,UPMS)))):1;   /* b54: 계산이 프레임 시간의 45%를 넘지 않는 만큼 나눠 여러 번 */ for(let i=0;i<n;i++) try{ const u0=performance.now(); update(k*(n>1?Math.min(.0405,rawDt/n):dt)); UPMS+=(performance.now()-u0-UPMS)*.2; }catch(e){ reportErr(e,'update'); } } }   // 🕯️ 마지막 대사 중엔 슬로모션   // 💥 히트스톱: 큰 타격 때 아주 잠깐 멈칫
   if(!twoP){ try{ draw(); }catch(e){ reportErr(e,'draw'); try{ ctx.restore(); ctx.globalAlpha=1; }catch(_){} } }
   else drawSplit(); if(KUT&&state==='play') kutDraw();
   try{ drawKaijuMosaic(); }catch(e){}

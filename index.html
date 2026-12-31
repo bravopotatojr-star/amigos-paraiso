@@ -15524,7 +15524,7 @@ if(touchDetect()) touchEnable();   /* 📱 터치 기기 감지 (전체 화면·
 if(TOUCH.on) a2hsCheck();
 if(typeof addEventListener==='function') addEventListener('resize',()=>{ TOUCH.sa=null; });
 // ================== 📱 FIX19 (78~88 · 모바일 2차) ==================
-const GAME_VER='b62';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
+const GAME_VER='b63';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
 /* 78: 탭 영역 등록부 — 메뉴·안내를 그릴 때 화면 사각형을 넣고(프레임마다 개수만 0으로 · 객체 재사용) 탭하면 그 동작 */
 const TAPR=[]; let TAPN=0;
 function tapReg(x,y,w,h,fn){ if(!TOUCH.on) return; let r=TAPR[TAPN]; if(!r){ r={x:0,y:0,w:0,h:0,fn:null}; TAPR[TAPN]=r; } r.x=x; r.y=y; r.w=w; r.h=h; r.fn=fn; TAPN++; }
@@ -17123,7 +17123,7 @@ const isSide=c=>!!c&&c.bk==='side'&&!c.wreck;
 const sidePas=c=>{ for(const h of HUMANS){ const p=hP(h); if(p.car===c&&p.seat) return h; } return null; };
 const sideDuo=c=>isSide(c)&&HUMANS.length>1&&HUMANS.every(h=>hP(h).car===c);
 function carThrow(){ return carGun()||isSide(player.car)||!!player.seat; }   /* 공격 = 던지기·창밖 사격인 탈것 */
-function sideNina(c){ return isSide(c)&&!sidePas(c)&&(!taleOn()||!!c.wh); }
+function sideNina(c){ if(!isSide(c)||sidePas(c)) return false; if(c.wh) return true; const n=TL.N.nina; return !taleOn()&&!!n&&n.ride===c; }   /* 니나는 한 명: 진짜로 탔을 때만 옆자리에 보임 */
 /* 빈 옆자리에 타기 */
 /* 👥 b56: 보통 차에도 친구가 옆자리에 탐. 운전은 앞사람, 옆사람은 토마토(총이 있으면 창밖 사격) */
 const paxOK=c=>!!c&&twoP&&!c.wreck&&!c.dead&&!c.air&&!c.tank&&!c.bike&&!c.actCar&&!c.tale&&!(c.alt>.05);
@@ -17163,8 +17163,8 @@ function sideTick(dt){ padHint(); let c=SDC; if(c&&(!cars.includes(c)||c.wreck))
     if(!n) c.swL=0; c.swT=n>1&&!c.swL?(c.swT||0)+dt:0; if(c.swT>=0.6){ c.swL=1; c.swT=0; hP(D).seat=1; hP(P).seat=0; c.leanT=0; c.lean=0; sfx('buy'); floats.push({x:c.x,y:c.y-34,text:'🔄 '+tu('sdSwap'),t:1.1}); } }
   /* 기울이기: 사람은 스틱, 니나는 운전자를 조금 늦게 따라함 */
   const nn=sideNina(c); if(!c.leanH) c.leanT=nn&&D?Math.sign(Math.abs(c.steer)>0.3?c.steer:0)*0.7:0; c.leanH=0; c.lean=(c.lean||0)+((c.leanT||0)-(c.lean||0))*Math.min(1,dt*(nn?5:11));
-  if(c.thrT>0) c.thrT-=dt; if(nn&&TL.N.nina&&TL.done&&TL.N.nina.ride!==c&&(D||tFar(TNINA)>400||Math.hypot(c.x-TNINA.x,c.y-TNINA.y)<300)) TL.N.nina.ride=c; else if(P&&TL.N.nina&&TL.N.nina.ride===c){ const n=TL.N.nina; n.ride=null; n.x=TNINA.x; n.y=TNINA.y; }
-  if(D) withH(D,()=>{ if(!FUN.tip.so&&!P&&state==='play'&&!c.wh){ FUN.tip.so=1; tSay('sd0'); tSay('sd1'); showBanner('🛵 '+tu('sdSolo'),'#ffd27a',5.5); } if(nn&&!c.jump&&!c.wh){ c.nT=(c.nT==null?0.5:c.nT)-dt; if(c.nT<=0){ c.nT=!RID&&tomThrow(c,D,null,1)?0.95:0.2; } } }); }
+  if(c.thrT>0) c.thrT-=dt; if(!P&&!taleOn()&&TL.N.nina&&TL.done&&TL.N.nina.ride!==c&&(D||tFar(TNINA)>400||Math.hypot(c.x-TNINA.x,c.y-TNINA.y)<300)) TL.N.nina.ride=c; else if(P&&TL.N.nina&&TL.N.nina.ride===c){ const n=TL.N.nina; n.ride=null; n.x=TNINA.x; n.y=TNINA.y; }
+  if(D) withH(D,()=>{ if(!FUN.tip.so&&nn&&!P&&state==='play'&&!c.wh){ FUN.tip.so=1; tSay('sd0'); tSay('sd1'); showBanner('🛵 '+tu('sdSolo'),'#ffd27a',5.5); } if(nn&&!c.jump&&!c.wh){ c.nT=(c.nT==null?0.5:c.nT)-dt; if(c.nT<=0){ c.nT=!RID&&tomThrow(c,D,null,1)?0.95:0.2; } } }); }
 /* 운전자가 바뀐 옷차림 */
 function sideLook(c){ if(c.sdL){ const D=c.sdL.find(a=>a.drv), P=c.sdL.find(a=>!a.drv); return P?[withH(P.h,()=>pShirt()),hP(P.h).skin||'#f1c27d',(hP(P.h).look||{}).style==='alien'?'':'#2b1d14',0]:D?['#d99a2b','#c98a5a','#6b2e14',1]:null; } const h=sidePas(c), p=h&&hP(h); return p?[withH(h,()=>pShirt()),p.skin||'#f1c27d',p.look&&p.look.style==='alien'?'':(p.look&&p.look.hair)||'#2b1d14',0]:sideNina(c)?['#d99a2b','#c98a5a','#6b2e14',1]:null; }
 /* 그림: 오토바이 층 그림을 왼쪽으로 밀고, 오른쪽에 둥근 옆자리 */

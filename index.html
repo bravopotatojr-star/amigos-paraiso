@@ -10186,9 +10186,10 @@ function artWPat(){ let W=GX2.W; if(!W||W.d!==DPR){ const mk=(f,w)=>{ const c=ar
 /* ---------- 물: 바닥 조각에서 물 자리는 비워 두고(GX2.punch) 그 밑에 움직이는 물을 먼저 그림 ---------- */
 function artWet(g,fn){ g.save(); if(GX2.punch){ g.globalCompositeOperation='destination-out'; g.fillStyle=g.strokeStyle='#000'; } fn(); g.restore(); }
 function artHasSea(ci,cj,m){ for(let y=cj*BL-m;y<cj*BL+BL+m;y++) for(let x=ci*BL-m;x<ci*BL+BL+m;x++) if(inMap(x,y)&&(map[y*N+x]===SEA||BRIDGE[y*N+x]||(x<2||x>N-2)&&GX2.on&&mxSea(x,y))) return true; return false; }
+function artOpenSea(x,y){ for(let v=-2;v<3;v++) for(let u=-2;u<3;u++){ const X=x+u, Y=y+v; if(inMap(X,Y)&&(map[Y*N+X]!==SEA||BRIDGE[Y*N+X])) return false; } return true; }   /* 두 칸 안이 모두 물 (바위 모양은 옆 칸까지 튀어나옴) */
 function artShoreSteps(c,g,ci,cj){ if(!artHasSea(ci,cj,1)) return []; { let land=0; for(let y=cj*BL-5;y<cj*BL+BL+5&&!land;y++) for(let x=ci*BL-5;x<ci*BL+BL+5;x++) if(mget(x,y)!==SEA){ land=1; break; } if(!land){ c._skip=true; return []; } }   /* 얕은 물빛 · 젖은 가장자리 · 옅은 거품을 땅 '밑'에 구움 */
   const m=4, s=1/6, NB_=BL+m*2, n=NB_*8, a=artCv(n,n), ag=a.getContext('2d'); ag.scale(s,s); ag.translate(-(ci*BL-m)*T,-(cj*BL-m)*T); const R=[]; let o;
-  for(let r=0;r<NB_;r+=6) R.push(()=>{ const P0=PAT; GX2.punch=true; PAT=GX2.flat||(GX2.flat=Object.fromEntries(Object.keys(P0).map(k=>[k,'#fff']))); ag.save(); ag.beginPath(); ag.rect((ci*BL-m)*T,(cj*BL-m+r)*T,NB_*T,6*T); ag.clip(); try{ groundLayer(ag,ci*BL-m,ci*BL+BL+m-1,cj*BL-m+r,cj*BL-m+r+5); } finally{ GX2.punch=false; PAT=P0; for(let y=cj*BL-m+r;y<cj*BL-m+r+6;y++) for(let x=ci*BL-m;x<ci*BL+BL+m;x++) if(inMap(x,y)&&(BRIDGE[y*N+x]||TAG[y*N+x]===4)) ag.clearRect(x*T,y*T,T,T); ag.restore(); } return a; });   /* 모양만 필요하므로 무늬 없이 */
+  for(let r=0;r<NB_;r+=2) for(let h=0;h<2;h++) R.push(()=>{ const hx=ci*BL-m+h*NB_/2, hw=NB_/2, P0=PAT; GX2.punch=true; PAT=GX2.flat||(GX2.flat=Object.fromEntries(Object.keys(P0).map(k=>[k,'#fff']))); ag.save(); ag.beginPath(); ag.rect(hx*T,(cj*BL-m+r)*T,hw*T,2*T); ag.clip(); try{ groundLayer(ag,hx,hx+hw-1,cj*BL-m+r,cj*BL-m+r+1); } finally{ GX2.punch=false; PAT=P0; for(let y=cj*BL-m+r;y<cj*BL-m+r+2;y++) for(let x=hx;x<hx+hw;x++) if(inMap(x,y)&&(BRIDGE[y*N+x]||TAG[y*N+x]===4||artOpenSea(x,y))) ag.clearRect(x*T,y*T,T,T); ag.restore(); } return a; });   /* 모양만 필요하므로 무늬 없이 */
   let put, tint, blur; R.push(()=>{ ag.setTransform(1,0,0,1,0,0); ag.globalCompositeOperation='source-in'; ag.fillStyle='#fff'; ag.fillRect(0,0,n,n);
     blur=w=>{ const b=artCv(w,w), q=b.getContext('2d'); q.imageSmoothingQuality='high'; q.drawImage(a,0,0,w,w); return b; }; tint=(b,col)=>{ const q=b.getContext('2d'); q.globalCompositeOperation='source-in'; q.fillStyle=col; q.fillRect(0,0,b.width,b.height); return b; };
     /* 네 겹을 1/3 크기 한 장에 모은 뒤 한 번만 늘려 깖 · 번짐 격자를 칸에 맞춰 조각 이음매가 없음 */
@@ -15369,7 +15370,7 @@ if(touchDetect()) touchEnable();   /* 📱 터치 기기 감지 (전체 화면·
 if(TOUCH.on) a2hsCheck();
 if(typeof addEventListener==='function') addEventListener('resize',()=>{ TOUCH.sa=null; });
 // ================== 📱 FIX19 (78~88 · 모바일 2차) ==================
-const GAME_VER='b67';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
+const GAME_VER='b68';   /* 85: 판 번호 — 출시마다 감독이 바꿈 · 타이틀 구석 · 일시정지에 표시 */
 /* 78: 탭 영역 등록부 — 메뉴·안내를 그릴 때 화면 사각형을 넣고(프레임마다 개수만 0으로 · 객체 재사용) 탭하면 그 동작 */
 const TAPR=[]; let TAPN=0;
 function tapReg(x,y,w,h,fn){ if(!TOUCH.on) return; let r=TAPR[TAPN]; if(!r){ r={x:0,y:0,w:0,h:0,fn:null}; TAPR[TAPN]=r; } r.x=x; r.y=y; r.w=w; r.h=h; r.fn=fn; TAPN++; }
